@@ -137,6 +137,22 @@ h1.brand + #infoBtn{margin-top:4px}
 .incoming[hidden]{display:none}
 .incoming p{margin:0 0 10px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* soft kindness notice + colour stripe */
+.stripe{height:3px;flex:none;background:linear-gradient(90deg,#2B7BD6,#E0A100,#B5651D,#1F9D6B,#7B4FBF,#C0504D,#D6458B,#0E8F9E)}
+.kind{display:flex;align-items:flex-start;gap:10px;margin:10px 14px 0;padding:10px 12px;border-radius:14px;background:rgba(242,181,68,.16);border:1px solid rgba(242,181,68,.5);font-size:.88rem;line-height:1.45}
+.kind[hidden]{display:none}
+.kind p{margin:0;flex:1}
+.kind button{border:0;background:none;padding:2px 6px;color:var(--muted)}
+
+/* department chips */
+.depts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.dept{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;padding:4px 11px 4px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);animation:bob 5s ease-in-out infinite}
+.dept svg{width:15px;height:15px;fill:none;stroke:var(--c);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dept:nth-child(2n){animation-delay:-1.7s}
+.dept:nth-child(3n){animation-delay:-3.2s}
+@keyframes bob{50%{transform:translateY(-3px)}}
+#home{background:radial-gradient(60% 40% at 92% 6%,rgba(123,79,191,.12),transparent 70%),radial-gradient(60% 40% at 6% 96%,rgba(31,157,107,.14),transparent 70%),radial-gradient(120% 60% at 50% -10%,var(--glow),transparent 70%),var(--paper)}
 </style>
 </head>
 <body>
@@ -153,6 +169,7 @@ h1.brand + #infoBtn{margin-top:4px}
       <li>Text only, no links</li>
       <li>No abusive or sexual talk</li>
     </ul>
+    <div class="depts" id="depts" aria-label="Departments"></div>
     <label class="check"><input type="checkbox" id="adult"><span>I'm 18 or older and I'll follow these rules.</span></label>
     <button class="btn full" id="start" disabled>Start chatting</button>
     <section class="friends" id="friendsBox" hidden>
@@ -180,6 +197,8 @@ h1.brand + #infoBtn{margin-top:4px}
       <button class="btn ghost" id="leave">Leave</button>
     </div>
   </header>
+  <div class="stripe"></div>
+  <div class="kind" id="kind" role="note"><span aria-hidden="true">🌿</span><p><b>Be kind.</b> Speak politely and respectfully, the way you would to a classmate. Everyone here is a student, just like you.</p><button type="button" id="kindx" aria-label="Hide notice">✕</button></div>
   <div id="log" role="log" aria-live="polite"></div>
   <div class="replybar" id="replybar" hidden>
     <div class="quote" id="replytext"></div>
@@ -245,6 +264,36 @@ $('#infoClose').onclick = () => info.close();
 info.addEventListener('click', (e) => { if (e.target === info) info.close(); });
 
 const log = $('#log');
+
+// Department chips on the home page. Edit this list to add or remove departments.
+const DEPTS = [
+  ['CSE', '#2B7BD6', 'M8 7l-5 5 5 5M16 7l5 5-5 5'],
+  ['EEE', '#E0A100', 'M13 2L4 14h7l-1 8 9-12h-7z'],
+  ['Civil', '#B5651D', 'M4 21V9l8-5 8 5v12M9 21v-6h6v6'],
+  ['BBA', '#1F9D6B', 'M5 20V10M12 20V4M19 20v-7'],
+  ['Law', '#7B4FBF', 'M12 3v18M6 21h12M5 7h14M5 7l-3 7a3 3 0 006 0zM19 7l-3 7a3 3 0 006 0z'],
+  ['History', '#C0504D', 'M5 4h13v16H7a2 2 0 01-2-2zM9 8h6M9 12h6'],
+  ['English', '#D6458B', 'M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM8 7h7'],
+  ['Economics', '#0E8F9E', 'M3 17l6-6 4 4 8-8M15 7h6v6'],
+  ['Pharmacy', '#3AA655', 'M10 3h4v7l5 9a1 1 0 01-1 2H6a1 1 0 01-1-2l5-9zM8 15h8'],
+  ['& more', '#5E7066', 'M5 12h14M12 5v14'],
+];
+const SVGNS = 'http://www.w3.org/2000/svg';
+for (const [name, color, path] of DEPTS) {
+  const d = document.createElement('span');
+  d.className = 'dept';
+  d.style.setProperty('--c', color);
+  const s = document.createElementNS(SVGNS, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(SVGNS, 'path');
+  p.setAttribute('d', path);
+  s.appendChild(p);
+  d.append(s, name);
+  $('#depts').appendChild(d);
+}
+$('#kindx').onclick = () => ($('#kind').hidden = true);
+
 let state = 'home';
 let typingTimer, lastTyping = 0, reportTimer;
 
@@ -594,6 +643,7 @@ socket.on('online', (n) => {
 socket.on('waiting', () => show('wait'));
 socket.on('matched', (m) => {
   clearChat();
+  $('#kind').hidden = false;
   hideIncoming();
   current = (m && m.friend) || null;
   favButton(current ? '★ Saved' : '☆ Save', !!current);
