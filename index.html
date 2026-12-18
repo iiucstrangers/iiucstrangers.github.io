@@ -139,23 +139,44 @@ h1.brand + #infoBtn{margin-top:4px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* soft kindness notice + colour stripe */
-.stripe{height:3px;flex:none;background:linear-gradient(90deg,#2B7BD6,#E0A100,#B5651D,#1F9D6B,#7B4FBF,#C0504D,#D6458B,#0E8F9E)}
+.stripe{height:3px;flex:none;background:linear-gradient(90deg,#2B7BD6,#E0A100,#B5651D,#1F9D6B,#7B4FBF,#C0504D,#D6458B,#0E8F9E,#2B7BD6);background-size:200% 100%;animation:flow 10s linear infinite}
+@keyframes flow{to{background-position:-200% 0}}
 .kind{display:flex;align-items:flex-start;gap:10px;margin:10px 14px 0;padding:10px 12px;border-radius:14px;background:rgba(242,181,68,.16);border:1px solid rgba(242,181,68,.5);font-size:.88rem;line-height:1.45}
 .kind[hidden]{display:none}
 .kind p{margin:0;flex:1}
 .kind button{border:0;background:none;padding:2px 6px;color:var(--muted)}
 
-/* department chips */
-.depts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
-.dept{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;padding:4px 11px 4px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);animation:bob 5s ease-in-out infinite}
-.dept svg{width:15px;height:15px;fill:none;stroke:var(--c);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.dept:nth-child(2n){animation-delay:-1.7s}
-.dept:nth-child(3n){animation-delay:-3.2s}
-@keyframes bob{50%{transform:translateY(-3px)}}
-#home{background:radial-gradient(60% 40% at 92% 6%,rgba(123,79,191,.12),transparent 70%),radial-gradient(60% 40% at 6% 96%,rgba(31,157,107,.14),transparent 70%),radial-gradient(120% 60% at 50% -10%,var(--glow),transparent 70%),var(--paper)}
+/* living background: soft department symbols drifting behind everything */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(60% 40% at 92% 6%,rgba(123,79,191,.14),transparent 70%),radial-gradient(60% 40% at 6% 96%,rgba(31,157,107,.16),transparent 70%),radial-gradient(120% 60% at 50% -10%,var(--glow),transparent 70%)}
+.bg svg{position:absolute;fill:none;stroke:var(--c);stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round;opacity:.17;animation:drift 16s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0) rotate(var(--r))}to{transform:translate(14px,-26px) rotate(calc(var(--r) + 12deg))}}
+@media (prefers-color-scheme:dark){.bg svg{opacity:.24}}
+.screen{position:relative;z-index:1}
+#home,#wait,#left{background:none}
+
+/* entrance + shine + glow */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.screen.on .center>*{animation:rise .6s cubic-bezier(.2,.7,.2,1) backwards}
+.screen.on .center>:nth-child(2){animation-delay:.06s}
+.screen.on .center>:nth-child(3){animation-delay:.12s}
+.screen.on .center>:nth-child(4){animation-delay:.18s}
+.screen.on .center>:nth-child(5){animation-delay:.24s}
+.screen.on .center>:nth-child(6){animation-delay:.3s}
+.screen.on .center>:nth-child(7){animation-delay:.36s}
+@keyframes shine{to{background-position:-150% 0}}
+.screen.on .center>h1.brand{background:linear-gradient(100deg,var(--ink) 40%,var(--green2) 50%,var(--ink) 60%);background-size:250% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rise .6s cubic-bezier(.2,.7,.2,1) backwards,shine 7s linear infinite}
+@keyframes glow{50%{box-shadow:0 2px 0 rgba(0,0,0,.12),0 0 0 8px var(--glow)}}
+.screen.on .center>#start:not(:disabled){animation:rise .6s .3s cubic-bezier(.2,.7,.2,1) backwards,glow 2.8s 1s ease-in-out infinite}
+@keyframes beat{50%{box-shadow:0 0 0 7px transparent}}
+.online::before{animation:beat 2s ease-in-out infinite}
+form .send svg{transition:transform .2s}
+form .send:hover svg{transform:translate(2px,-2px)}
+.kind{animation:drop .5s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes drop{from{opacity:0;transform:translateY(-8px)}}
 </style>
 </head>
 <body>
+<div class="bg" id="bg" aria-hidden="true"></div>
 <div class="picker" id="picker" role="menu" hidden></div>
 
 <main id="home" class="screen on">
@@ -169,8 +190,7 @@ h1.brand + #infoBtn{margin-top:4px}
       <li>Text only, no links</li>
       <li>No abusive or sexual talk</li>
     </ul>
-    <div class="depts" id="depts" aria-label="Departments"></div>
-    <label class="check"><input type="checkbox" id="adult"><span>I'm 18 or older and I'll follow these rules.</span></label>
+        <label class="check"><input type="checkbox" id="adult"><span>I'm 18 or older and I'll follow these rules.</span></label>
     <button class="btn full" id="start" disabled>Start chatting</button>
     <section class="friends" id="friendsBox" hidden>
       <h2>Saved strangers</h2>
@@ -265,32 +285,31 @@ info.addEventListener('click', (e) => { if (e.target === info) info.close(); });
 
 const log = $('#log');
 
-// Department chips on the home page. Edit this list to add or remove departments.
-const DEPTS = [
-  ['CSE', '#2B7BD6', 'M8 7l-5 5 5 5M16 7l5 5-5 5'],
-  ['EEE', '#E0A100', 'M13 2L4 14h7l-1 8 9-12h-7z'],
-  ['Civil', '#B5651D', 'M4 21V9l8-5 8 5v12M9 21v-6h6v6'],
-  ['BBA', '#1F9D6B', 'M5 20V10M12 20V4M19 20v-7'],
-  ['Law', '#7B4FBF', 'M12 3v18M6 21h12M5 7h14M5 7l-3 7a3 3 0 006 0zM19 7l-3 7a3 3 0 006 0z'],
-  ['History', '#C0504D', 'M5 4h13v16H7a2 2 0 01-2-2zM9 8h6M9 12h6'],
-  ['English', '#D6458B', 'M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM8 7h7'],
-  ['Economics', '#0E8F9E', 'M3 17l6-6 4 4 8-8M15 7h6v6'],
-  ['Pharmacy', '#3AA655', 'M10 3h4v7l5 9a1 1 0 01-1 2H6a1 1 0 01-1-2l5-9zM8 15h8'],
-  ['& more', '#5E7066', 'M5 12h14M12 5v14'],
+// Background symbols, one theme per department (no names). Edit freely.
+const SYMBOLS = [
+  ['#2B7BD6', 'M8 7l-5 5 5 5M16 7l5 5-5 5'],                       // code (CSE)
+  ['#E0A100', 'M13 2L4 14h7l-1 8 9-12h-7z'],                       // bolt (EEE)
+  ['#B5651D', 'M4 21V9l8-5 8 5v12M9 21v-6h6v6'],                   // building (Civil)
+  ['#1F9D6B', 'M5 20V10M12 20V4M19 20v-7'],                        // chart (BBA)
+  ['#7B4FBF', 'M12 3v18M6 21h12M5 7h14M5 7l-3 7a3 3 0 006 0zM19 7l-3 7a3 3 0 006 0z'], // scales (Law)
+  ['#C0504D', 'M5 4h13v16H7a2 2 0 01-2-2zM9 8h6M9 12h6'],          // book (History)
+  ['#3AA655', 'M10 3h4v7l5 9a1 1 0 01-1 2H6a1 1 0 01-1-2l5-9zM8 15h8'], // flask (Pharmacy)
+  ['#0E8F9E', 'M3 17l6-6 4 4 8-8M15 7h6v6'],                       // trend (Economics)
+  ['#D6458B', 'M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5'], // graduation cap
+  ['#2B7BD6', 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3'],               // pen
+  ['#0E8F9E', 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'], // globe
 ];
 const SVGNS = 'http://www.w3.org/2000/svg';
-for (const [name, color, path] of DEPTS) {
-  const d = document.createElement('span');
-  d.className = 'dept';
-  d.style.setProperty('--c', color);
+for (let i = 0; i < 20; i++) {
+  const [color, path] = SYMBOLS[i % SYMBOLS.length];
   const s = document.createElementNS(SVGNS, 'svg');
   s.setAttribute('viewBox', '0 0 24 24');
-  s.setAttribute('aria-hidden', 'true');
+  const size = 34 + (i * 17) % 40;
+  s.style.cssText = `left:${(i * 37 + 9) % 92}%;top:${(i * 53 + 5) % 90}%;width:${size}px;height:${size}px;--c:${color};--r:${(i * 29) % 50 - 25}deg;animation-duration:${14 + (i * 5) % 11}s;animation-delay:${-i * 2.3}s`;
   const p = document.createElementNS(SVGNS, 'path');
   p.setAttribute('d', path);
   s.appendChild(p);
-  d.append(s, name);
-  $('#depts').appendChild(d);
+  $('#bg').appendChild(s);
 }
 $('#kindx').onclick = () => ($('#kind').hidden = true);
 
